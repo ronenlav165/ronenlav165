@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מטלת סטרופ - Stroop Task</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1a1a2e;
+            color: #eee;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            direction: rtl;
+        }
+
+        .container {
+            text-align: center;
+            max-width: 800px;
+            width: 90%;
+        }
+
+        /* Welcome Screen */
+        #welcome-screen {
+            background: #16213e;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        #welcome-screen h1 {
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            color: #e94560;
+        }
+
+        #welcome-screen p {
+            font-size: 1.1em;
+            line-height: 1.8;
+            margin-bottom: 15px;
+            color: #ccc;
+        }
+
+        .instructions-box {
+            background: #0f3460;
+            padding: 25px;
+            border-radius: 12px;
+            margin: 20px 0;
+            text-align: right;
+        }
+
+        .instructions-box h3 {
+            color: #e94560;
+            margin-bottom: 10px;
+        }
+
+        .key-guide {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .key-item {
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: bold;
+            min-width: 120px;
+        }
+
+        .input-group {
+            margin: 25px 0;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 1.2em;
+            margin-bottom: 10px;
+            color: #e94560;
+        }
+
+        .input-group input, .input-group select {
+            padding: 12px 20px;
+            font-size: 1.1em;
+            border: 2px solid #0f3460;
+            border-radius: 8px;
+            background: #1a1a2e;
+            color: #eee;
+            text-align: center;
+            width: 300px;
+        }
+
+        .input-group input:focus, .input-group select:focus {
+            outline: none;
+            border-color: #e94560;
+        }
+
+        .btn {
+            padding: 15px 50px;
+            font-size: 1.3em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+            margin-top: 15px;
+        }
+
+        .btn-primary {
+            background: #e94560;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #c73652;
+            transform: scale(1.05);
+        }
+
+        /* Task Screen */
+        #task-screen {
+            display: none;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #16213e;
+            border-radius: 4px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #e94560, #0f3460);
+            border-radius: 4px;
+            transition: width 0.3s;
+        }
+
+        .trial-info {
+            color: #888;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+
+        .stimulus-area {
+            background: #16213e;
+            height: 350px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .fixation {
+            font-size: 4em;
+            color: #fff;
+        }
+
+        .stimulus-word {
+            font-size: 5em;
+            font-weight: bold;
+            user-select: none;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .feedback {
+            position: absolute;
+            bottom: 20px;
+            font-size: 1.2em;
+            font-weight: bold;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .feedback.show {
+            opacity: 1;
+        }
+
+        .feedback.correct {
+            color: #4caf50;
+        }
+
+        .feedback.incorrect {
+            color: #f44336;
+        }
+
+        .response-keys {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .response-key {
+            padding: 10px 25px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 1em;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        /* Results Screen */
+        #results-screen {
+            display: none;
+            background: #16213e;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        #results-screen h1 {
+            color: #e94560;
+            margin-bottom: 25px;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 25px 0;
+        }
+
+        .result-card {
+            background: #0f3460;
+            padding: 20px;
+            border-radius: 12px;
+        }
+
+        .result-card h3 {
+            color: #e94560;
+            margin-bottom: 8px;
+            font-size: 1em;
+        }
+
+        .result-card .value {
+            font-size: 2em;
+            font-weight: bold;
+        }
+
+        .stroop-effect {
+            background: #e94560;
+            padding: 20px;
+            border-radius: 12px;
+            margin: 20px 0;
+        }
+
+        .stroop-effect h3 {
+            margin-bottom: 8px;
+        }
+
+        .stroop-effect .value {
+            font-size: 2.5em;
+            font-weight: bold;
+        }
+
+        /* Countdown */
+        .countdown {
+            font-size: 6em;
+            font-weight: bold;
+            color: #e94560;
+        }
+
+        /* Practice label */
+        .practice-label {
+            background: #e94560;
+            color: white;
+            padding: 5px 20px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Welcome Screen -->
+        <div id="welcome-screen">
+            <h1>מטלת סטרופ</h1>
+            <p>ברוכים הבאים למטלת סטרופ הממוחשבת</p>
+
+            <div class="instructions-box">
+                <h3>הוראות:</h3>
+                <p>על המסך יופיעו מילים של שמות צבעים, המודפסות בצבעי דיו שונים.</p>
+                <p><strong>המשימה שלך: זהה את צבע הדיו של המילה (התעלם מתוכן המילה).</strong></p>
+                <p>לחץ על המקש המתאים לצבע הדיו בו המילה מוצגת:</p>
+            </div>
+
+            <div class="key-guide">
+                <div class="key-item" style="background: rgba(255,0,0,0.2); color: #ff4444;">D = אדום</div>
+                <div class="key-item" style="background: rgba(0,128,0,0.2); color: #44ff44;">F = ירוק</div>
+                <div class="key-item" style="background: rgba(0,0,255,0.2); color: #4488ff;">J = כחול</div>
+                <div class="key-item" style="background: rgba(255,255,0,0.2); color: #ffff44;">K = צהוב</div>
+            </div>
+
+            <div class="input-group">
+                <label>מספר נבדק / שם:</label>
+                <input type="text" id="participant-id" placeholder="הכנס מספר נבדק" required>
+            </div>
+
+            <div class="input-group">
+                <label>מספר חזרות לכל תנאי:</label>
+                <select id="trials-per-condition">
+                    <option value="10">10 (קצר - 80 ניסיונות)</option>
+                    <option value="20" selected>20 (בינוני - 160 ניסיונות)</option>
+                    <option value="30">30 (ארוך - 240 ניסיונות)</option>
+                </select>
+            </div>
+
+            <button class="btn btn-primary" onclick="startExperiment()">התחל מטלה</button>
+        </div>
+
+        <!-- Task Screen -->
+        <div id="task-screen">
+            <div id="practice-label" class="practice-label hidden">שלב אימון</div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+            </div>
+            <div class="trial-info" id="trial-info">ניסיון 0 / 0</div>
+
+            <div class="stimulus-area" id="stimulus-area">
+                <div class="fixation" id="fixation">+</div>
+                <div class="stimulus-word hidden" id="stimulus-word"></div>
+                <div class="countdown hidden" id="countdown"></div>
+                <div class="feedback" id="feedback"></div>
+            </div>
+
+            <div class="response-keys">
+                <div class="response-key" style="background: rgba(255,0,0,0.15); color: #ff4444;">D = אדום</div>
+                <div class="response-key" style="background: rgba(0,128,0,0.15); color: #44ff44;">F = ירוק</div>
+                <div class="response-key" style="background: rgba(0,0,255,0.15); color: #4488ff;">J = כחול</div>
+                <div class="response-key" style="background: rgba(255,255,0,0.15); color: #ffff44;">K = צהוב</div>
+            </div>
+        </div>
+
+        <!-- Results Screen -->
+        <div id="results-screen">
+            <h1>תוצאות</h1>
+
+            <div class="results-grid">
+                <div class="result-card">
+                    <h3>זמן תגובה ממוצע - תואם</h3>
+                    <div class="value" id="rt-congruent">-</div>
+                </div>
+                <div class="result-card">
+                    <h3>זמן תגובה ממוצע - לא תואם</h3>
+                    <div class="value" id="rt-incongruent">-</div>
+                </div>
+                <div class="result-card">
+                    <h3>דיוק - תואם</h3>
+                    <div class="value" id="acc-congruent">-</div>
+                </div>
+                <div class="result-card">
+                    <h3>דיוק - לא תואם</h3>
+                    <div class="value" id="acc-incongruent">-</div>
+                </div>
+            </div>
+
+            <div class="stroop-effect">
+                <h3>אפקט סטרופ (הפרש זמני תגובה)</h3>
+                <div class="value" id="stroop-effect-value">-</div>
+            </div>
+
+            <button class="btn btn-primary" onclick="downloadExcel()">הורד קובץ Excel</button>
+        </div>
+    </div>
+
+    <script>
+        // Color definitions
+        const COLORS = {
+            red:    { hex: '#ff4444', hebrewWord: 'אדום',  key: 'd', englishName: 'red' },
+            green:  { hex: '#44ff44', hebrewWord: 'ירוק',  key: 'f', englishName: 'green' },
+            blue:   { hex: '#4488ff', hebrewWord: 'כחול',  key: 'j', englishName: 'blue' },
+            yellow: { hex: '#ffff44', hebrewWord: 'צהוב',  key: 'k', englishName: 'yellow' }
+        };
+
+        const COLOR_KEYS = Object.keys(COLORS);
+        const KEY_TO_COLOR = {};
+        for (const c of COLOR_KEYS) {
+            KEY_TO_COLOR[COLORS[c].key] = c;
+        }
+
+        // Experiment state
+        let participantId = '';
+        let trialsPerCondition = 20;
+        let trials = [];
+        let practiceTrials = [];
+        let currentTrialIndex = 0;
+        let isPractice = true;
+        let results = [];
+        let trialStartTime = 0;
+        let awaitingResponse = false;
+        let feedbackTimeout = null;
+
+        // Generate trials
+        function generateTrials(count, includeNeutral) {
+            const trialList = [];
+
+            for (let i = 0; i < count; i++) {
+                for (const inkColor of COLOR_KEYS) {
+                    // Congruent: word matches ink color
+                    trialList.push({
+                        word: COLORS[inkColor].hebrewWord,
+                        inkColor: inkColor,
+                        condition: 'congruent'
+                    });
+
+                    // Incongruent: word doesn't match ink color
+                    const otherColors = COLOR_KEYS.filter(c => c !== inkColor);
+                    const wordColor = otherColors[Math.floor(Math.random() * otherColors.length)];
+                    trialList.push({
+                        word: COLORS[wordColor].hebrewWord,
+                        inkColor: inkColor,
+                        condition: 'incongruent'
+                    });
+                }
+            }
+
+            // Shuffle using Fisher-Yates
+            for (let i = trialList.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [trialList[i], trialList[j]] = [trialList[j], trialList[i]];
+            }
+
+            return trialList;
+        }
+
+        function startExperiment() {
+            participantId = document.getElementById('participant-id').value.trim();
+            if (!participantId) {
+                alert('אנא הכנס מספר נבדק');
+                return;
+            }
+
+            trialsPerCondition = parseInt(document.getElementById('trials-per-condition').value);
+
+            // Generate practice (1 repetition) and main trials
+            practiceTrials = generateTrials(1, false);
+            trials = generateTrials(trialsPerCondition, false);
+
+            document.getElementById('welcome-screen').style.display = 'none';
+            document.getElementById('task-screen').style.display = 'block';
+
+            isPractice = true;
+            currentTrialIndex = 0;
+            results = [];
+
+            document.getElementById('practice-label').classList.remove('hidden');
+            startCountdown();
+        }
+
+        function startCountdown() {
+            const fixation = document.getElementById('fixation');
+            const countdownEl = document.getElementById('countdown');
+            const stimWord = document.getElementById('stimulus-word');
+
+            fixation.classList.add('hidden');
+            stimWord.classList.add('hidden');
+            countdownEl.classList.remove('hidden');
+
+            let count = 3;
+            countdownEl.textContent = count;
+
+            const interval = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    countdownEl.textContent = count;
+                } else {
+                    clearInterval(interval);
+                    countdownEl.classList.add('hidden');
+                    runTrial();
+                }
+            }, 1000);
+        }
+
+        function getCurrentTrials() {
+            return isPractice ? practiceTrials : trials;
+        }
+
+        function runTrial() {
+            const currentTrials = getCurrentTrials();
+
+            if (currentTrialIndex >= currentTrials.length) {
+                if (isPractice) {
+                    // Switch to main experiment
+                    isPractice = false;
+                    currentTrialIndex = 0;
+                    document.getElementById('practice-label').classList.add('hidden');
+                    startCountdown();
+                    return;
+                } else {
+                    showResults();
+                    return;
+                }
+            }
+
+            const trial = currentTrials[currentTrialIndex];
+            const totalTrials = currentTrials.length;
+
+            // Update progress
+            document.getElementById('trial-info').textContent =
+                `ניסיון ${currentTrialIndex + 1} / ${totalTrials}`;
+            document.getElementById('progress-fill').style.width =
+                `${((currentTrialIndex) / totalTrials) * 100}%`;
+
+            // Show fixation cross
+            const fixation = document.getElementById('fixation');
+            const stimWord = document.getElementById('stimulus-word');
+            const feedback = document.getElementById('feedback');
+
+            fixation.classList.remove('hidden');
+            stimWord.classList.add('hidden');
+            feedback.classList.remove('show');
+
+            // After fixation, show stimulus
+            setTimeout(() => {
+                fixation.classList.add('hidden');
+                stimWord.classList.remove('hidden');
+                stimWord.textContent = trial.word;
+                stimWord.style.color = COLORS[trial.inkColor].hex;
+
+                trialStartTime = performance.now();
+                awaitingResponse = true;
+            }, 500 + Math.random() * 500); // 500-1000ms fixation (jittered)
+        }
+
+        // Keyboard handler
+        document.addEventListener('keydown', function (e) {
+            if (!awaitingResponse) return;
+
+            const key = e.key.toLowerCase();
+            if (!KEY_TO_COLOR[key]) return;
+
+            awaitingResponse = false;
+            const rt = performance.now() - trialStartTime;
+            const currentTrials = getCurrentTrials();
+            const trial = currentTrials[currentTrialIndex];
+            const responseColor = KEY_TO_COLOR[key];
+            const isCorrect = responseColor === trial.inkColor;
+
+            // Show feedback
+            const feedback = document.getElementById('feedback');
+            feedback.textContent = isCorrect ? '✓' : '✗';
+            feedback.className = 'feedback show ' + (isCorrect ? 'correct' : 'incorrect');
+
+            // Record result (only for main experiment)
+            if (!isPractice) {
+                results.push({
+                    participantId: participantId,
+                    trialNumber: currentTrialIndex + 1,
+                    word: trial.word,
+                    inkColor: COLORS[trial.inkColor].hebrewWord,
+                    inkColorEnglish: trial.inkColor,
+                    condition: trial.condition,
+                    conditionHebrew: trial.condition === 'congruent' ? 'תואם' : 'לא תואם',
+                    responseColor: COLORS[responseColor].hebrewWord,
+                    responseColorEnglish: responseColor,
+                    correct: isCorrect ? 1 : 0,
+                    rt: Math.round(rt),
+                    timestamp: new Date().toISOString()
+                });
+            }
+
+            // Next trial
+            currentTrialIndex++;
+            feedbackTimeout = setTimeout(() => {
+                feedback.classList.remove('show');
+                runTrial();
+            }, 400);
+        });
+
+        function showResults() {
+            document.getElementById('task-screen').style.display = 'none';
+            document.getElementById('results-screen').style.display = 'block';
+
+            // Calculate stats for correct trials only
+            const congruent = results.filter(r => r.condition === 'congruent' && r.correct === 1);
+            const incongruent = results.filter(r => r.condition === 'incongruent' && r.correct === 1);
+            const allCongruent = results.filter(r => r.condition === 'congruent');
+            const allIncongruent = results.filter(r => r.condition === 'incongruent');
+
+            const meanRT = arr => arr.length > 0 ? Math.round(arr.reduce((s, r) => s + r.rt, 0) / arr.length) : 0;
+            const accuracy = (correct, total) => total > 0 ? Math.round((correct / total) * 100) : 0;
+
+            const rtCong = meanRT(congruent);
+            const rtIncong = meanRT(incongruent);
+            const accCong = accuracy(congruent.length, allCongruent.length);
+            const accIncong = accuracy(incongruent.length, allIncongruent.length);
+
+            document.getElementById('rt-congruent').textContent = rtCong + ' ms';
+            document.getElementById('rt-incongruent').textContent = rtIncong + ' ms';
+            document.getElementById('acc-congruent').textContent = accCong + '%';
+            document.getElementById('acc-incongruent').textContent = accIncong + '%';
+            document.getElementById('stroop-effect-value').textContent = (rtIncong - rtCong) + ' ms';
+        }
+
+        function downloadExcel() {
+            // Raw data sheet
+            const rawData = results.map(r => ({
+                'מספר_נבדק': r.participantId,
+                'מספר_ניסיון': r.trialNumber,
+                'מילה': r.word,
+                'צבע_דיו': r.inkColor,
+                'ink_color': r.inkColorEnglish,
+                'תנאי': r.conditionHebrew,
+                'condition': r.condition,
+                'תגובה': r.responseColor,
+                'response': r.responseColorEnglish,
+                'דיוק': r.correct,
+                'זמן_תגובה_ms': r.rt,
+                'חותמת_זמן': r.timestamp
+            }));
+
+            // Summary sheet
+            const congruent = results.filter(r => r.condition === 'congruent' && r.correct === 1);
+            const incongruent = results.filter(r => r.condition === 'incongruent' && r.correct === 1);
+            const allCongruent = results.filter(r => r.condition === 'congruent');
+            const allIncongruent = results.filter(r => r.condition === 'incongruent');
+
+            const meanRT = arr => arr.length > 0 ? Math.round(arr.reduce((s, r) => s + r.rt, 0) / arr.length) : 0;
+            const sdRT = (arr, mean) => {
+                if (arr.length < 2) return 0;
+                const variance = arr.reduce((s, r) => s + Math.pow(r.rt - mean, 2), 0) / (arr.length - 1);
+                return Math.round(Math.sqrt(variance));
+            };
+
+            const rtCong = meanRT(congruent);
+            const rtIncong = meanRT(incongruent);
+
+            const summary = [{
+                'מספר_נבדק': participantId,
+                'תנאי': 'תואם (Congruent)',
+                'ממוצע_זמן_תגובה_ms': rtCong,
+                'סטיית_תקן_זמן_תגובה': sdRT(congruent, rtCong),
+                'מספר_ניסיונות': allCongruent.length,
+                'ניסיונות_נכונים': congruent.length,
+                'אחוז_דיוק': allCongruent.length > 0 ? Math.round((congruent.length / allCongruent.length) * 100) : 0
+            }, {
+                'מספר_נבדק': participantId,
+                'תנאי': 'לא תואם (Incongruent)',
+                'ממוצע_זמן_תגובה_ms': rtIncong,
+                'סטיית_תקן_זמן_תגובה': sdRT(incongruent, rtIncong),
+                'מספר_ניסיונות': allIncongruent.length,
+                'ניסיונות_נכונים': incongruent.length,
+                'אחוז_דיוק': allIncongruent.length > 0 ? Math.round((incongruent.length / allIncongruent.length) * 100) : 0
+            }, {
+                'מספר_נבדק': participantId,
+                'תנאי': 'אפקט סטרופ (Stroop Effect)',
+                'ממוצע_זמן_תגובה_ms': rtIncong - rtCong,
+                'סטיית_תקן_זמן_תגובה': '',
+                'מספר_ניסיונות': '',
+                'ניסיונות_נכונים': '',
+                'אחוז_דיוק': ''
+            }];
+
+            // Create workbook
+            const wb = XLSX.utils.book_new();
+
+            const wsRaw = XLSX.utils.json_to_sheet(rawData);
+            XLSX.utils.book_append_sheet(wb, wsRaw, 'נתונים גולמיים');
+
+            const wsSummary = XLSX.utils.json_to_sheet(summary);
+            XLSX.utils.book_append_sheet(wb, wsSummary, 'סיכום');
+
+            // Set column widths
+            wsRaw['!cols'] = [
+                { wch: 12 }, { wch: 12 }, { wch: 8 }, { wch: 10 }, { wch: 10 },
+                { wch: 12 }, { wch: 12 }, { wch: 8 }, { wch: 10 }, { wch: 6 },
+                { wch: 14 }, { wch: 22 }
+            ];
+
+            wsSummary['!cols'] = [
+                { wch: 12 }, { wch: 25 }, { wch: 20 }, { wch: 22 },
+                { wch: 14 }, { wch: 14 }, { wch: 12 }
+            ];
+
+            // Download
+            const filename = `stroop_${participantId}_${new Date().toISOString().slice(0, 10)}.xlsx`;
+            XLSX.writeFile(wb, filename);
+        }
+    </script>
+</body>
+</html>
