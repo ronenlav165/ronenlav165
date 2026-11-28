@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7f3ec">
+<title>מכוון ומטרונום</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="מכוון">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: calm, precise, friendly; a practice-room tool, nothing shouting.
+IDEA: the face of a good analog tuner set into a maple body.
+PICTURE: a large arc gauge with one needle; the metronome is a big tempo number with beat lights.
+COLOUR and TYPE: warm white + maple panel, ink, in-tune green, flat/sharp coral; Rubik.
+LAYOUT: one column up to 560px; segmented tabs on top, the instrument face, then controls.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f3ec,#1b1916);--panel:light-dark(#ffffff,#262320);--maple:light-dark(#efe2cc,#3a3127);
+--ink:light-dark(#22201c,#f1ece4);--mute:light-dark(#7a7268,#a89f93);--line:light-dark(#e4dccf,#3a352f);
+--ok:light-dark(#1f9d5c,#3ccb80);--off:light-dark(#e2654a,#ff8a70);--acc:light-dark(#c9812b,#e8a54f);
+--soft:light-dark(#f3ede3,#2f2b27)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,"Segoe UI",Arial,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:560px;margin:0 auto;padding:18px 16px 40px}
+h1{font-size:20px;font-weight:500;margin:0 0 14px;text-align:center;color:var(--mute)}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:999px;padding:4px;margin-bottom:16px}
+.tabs button{min-height:44px;border-radius:999px;font-weight:500;color:var(--mute);transition:background .2s,color .2s}
+.tabs button[aria-selected=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:18px;box-shadow:0 6px 24px rgba(60,40,10,.06)}
+.face{background:var(--maple);border-radius:18px;padding:14px 10px 18px;text-align:center;position:relative}
+.gauge{width:100%;max-width:400px;display:block;margin:0 auto}
+#needle{transform-origin:200px 210px;transition:transform .12s linear}
+.note{font-size:clamp(56px,16vw,80px);font-weight:700;line-height:1;margin-top:-58px;position:relative}
+.note sub{font-size:.38em;font-weight:500;color:var(--mute);vertical-align:baseline}
+.read{display:flex;justify-content:center;gap:18px;color:var(--mute);font-variant-numeric:tabular-nums;margin-top:6px;white-space:nowrap}
+.status{min-height:28px;font-weight:500;margin-top:6px}
+.inTune .note,.inTune .status{color:var(--ok)}
+.offTune .status{color:var(--off)}
+.strings{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:16px 0 6px}
+.strings button{min-height:56px;border-radius:14px;background:var(--soft);font-weight:700;font-size:18px;line-height:1.1;border:2px solid transparent;transition:border-color .15s,background .15s}
+.strings button small{display:block;font-size:11px;font-weight:400;color:var(--mute)}
+.strings button.on{border-color:var(--acc)}
+.strings button.hit{background:color-mix(in srgb,var(--ok) 18%,var(--soft))}
+.hint{font-size:13px;color:var(--mute);text-align:center;margin:4px 0 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:14px}
+.row label{font-size:14px;color:var(--mute);display:flex;gap:8px;align-items:center}
+select{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0 10px;font-size:16px}
+.step{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.step button{width:44px;height:44px;border-radius:12px;background:var(--soft);font-size:20px}
+.big{display:block;width:100%;min-height:56px;border-radius:16px;background:var(--ink);color:var(--bg);font-size:18px;font-weight:500;margin-top:16px;transition:transform .1s}
+.big:active{transform:scale(.98)}
+.big.live{background:var(--off);color:#fff}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-width:44px;min-height:44px;padding:0 12px;border-radius:12px;background:var(--soft);font-variant-numeric:tabular-nums}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.msg{display:none;background:color-mix(in srgb,var(--off) 12%,var(--panel));border:1px solid color-mix(in srgb,var(--off) 35%,transparent);border-radius:14px;padding:12px 14px;font-size:14px;margin-top:14px}
+.msg.show{display:block}
+/* metronome */
+.bpm{font-size:clamp(72px,22vw,110px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.tname{color:var(--mute);margin-top:4px;min-height:24px}
+.dots{display:flex;justify-content:center;gap:10px;margin:18px 0 8px;flex-wrap:wrap;direction:ltr}
+.dot{width:26px;height:26px;border-radius:50%;background:color-mix(in srgb,var(--ink) 12%,transparent);transition:transform .08s,background .08s}
+.dot.acc{box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--acc) 60%,transparent)}
+.dot.lit{background:var(--acc);transform:scale(1.18)}
+.dot.acc.lit{background:var(--off)}
+.tempo{display:flex;align-items:center;gap:10px;margin-top:10px;direction:ltr}
+.tempo button{width:52px;height:52px;border-radius:50%;background:var(--panel);font-size:24px;flex:none;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+input[type=range]{flex:1;accent-color:var(--acc);height:44px}
+.lbl{font-size:14px;color:var(--mute);margin:16px 0 6px}
+.tap{min-height:44px;padding:0 18px;border-radius:12px;background:var(--soft);font-weight:500}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){#needle,.dot,.tabs button{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>מכוון גיטרה ומטרונום</h1>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tabT" aria-selected="true">מכוון</button>
+    <button role="tab" id="tabM" aria-selected="false">מטרונום</button>
+  </div>
+
+  <!-- TUNER -->
+  <section class="card" id="paneT">
+    <div class="face" id="face">
+      <svg class="gauge" viewBox="0 0 400 230" aria-hidden="true" dir="ltr">
+        <path d="M40 210 A160 160 0 0 1 360 210" fill="none" stroke="currentColor" stroke-opacity=".08" stroke-width="26" stroke-linecap="round"/>
+        <path id="zone" fill="none" stroke="var(--ok)" stroke-opacity=".35" stroke-width="26"/>
+        <g id="ticks"></g>
+        <text x="58" y="160" font-size="22" fill="var(--mute)" text-anchor="middle">♭</text>
+        <text x="342" y="160" font-size="22" fill="var(--mute)" text-anchor="middle">♯</text>
+        <g id="needle"><line x1="200" y1="210" x2="200" y2="62" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><circle cx="200" cy="210" r="11" fill="var(--ink)"/></g>
+      </svg>
+      <div class="note" id="note" dir="ltr">–</div>
+      <div class="read" dir="ltr"><span id="hz">— Hz</span><span id="cents">0 סנט</span></div>
+      <div class="status" id="status">לחצו על "הפעלת מיקרופון" ונגנו מיתר</div>
+    </div>
+
+    <div class="strings" id="strings" dir="ltr"></div>
+    <p class="hint" id="shint">מצב אוטומטי: המיתר מזוהה לבד. הקשה על מיתר נועלת אותו ומשמיעה צליל ייחוס.</p>
+
+    <div class="row">
+      <label>כיוון
+        <select id="tuning"></select>
+      </label>
+      <label>A4
+        <span class="step"><button id="aMinus" aria-label="הורדת A4">−</button><span id="aVal">440</span><button id="aPlus" aria-label="העלאת A4">+</button></span>
+      </label>
+    </div>
+
+    <button class="big" id="mic">הפעלת מיקרופון</button>
+    <div class="msg" id="micMsg"></div>
+  </section>
+
+  <!-- METRONOME -->
+  <section class="card" id="paneM" hidden>
+    <div class="face">
+      <div class="bpm" id="bpm" dir="ltr">90</div>
+      <div class="tname" id="tname">BPM · Andante</div>
+      <div class="dots" id="dots"></div>
+    </div>
+
+    <div class="tempo">
+      <button id="bMinus" aria-label="האטה">−</button>
+      <input type="range" id="bRange" min="30" max="250" value="90" aria-label="קצב">
+      <button id="bPlus" aria-label="האצה">+</button>
+    </div>
+
+    <div class="lbl">פעמות בתיבה</div>
+    <div class="seg" id="segBeats" dir="ltr"></div>
+    <div class="lbl">חלוקה</div>
+    <div class="seg" id="segSub"></div>
+    <div class="row">
+      <label><input type="checkbox" id="accent" checked style="width:20px;height:20px;accent-color:var(--acc)"> הדגשת פעמה ראשונה</label>
+      <button class="tap" id="tap">הקשת קצב</button>
+    </div>
+    <div class="row">
+      <label>עוצמה <input type="range" id="vol" min="0" max="100" value="80" style="width:140px"></label>
+    </div>
+    <button class="big" id="play">הפעלה</button>
+  </section>
+  <p class="hint" style="margin-top:14px">טיפ: ב iPhone ודאו שמתג השקט כבוי כדי לשמוע את הצלילים.</p>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('gtm_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('gtm_'+k,JSON.stringify(v))}catch(e){}}};
+let ctx=null;
+const audio=()=>{if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)()}if(ctx.state==='suspended')ctx.resume();return ctx};
+
+/* ---------- tabs ---------- */
+const showTab=t=>{const isT=t==='T';$('paneT').hidden=!isT;$('paneM').hidden=isT;$('tabT').setAttribute('aria-selected',isT);$('tabM').setAttribute('aria-selected',!isT);store.set('tab',t)};
+$('tabT').onclick=()=>showTab('T');$('tabM').onclick=()=>showTab('M');
+
+/* ---------- tuner data ---------- */
+const NAMES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+const TUNINGS=[
+ {n:'סטנדרטי (EADGBE)',s:[40,45,50,55,59,64]},
+ {n:'חצי טון למטה (E♭)',s:[39,44,49,54,58,63]},
+ {n:'Drop D (DADGBE)',s:[38,45,50,55,59,64]},
+ {n:'DADGAD',s:[38,45,50,55,57,62]},
+ {n:'Open G (DGDGBD)',s:[38,43,50,55,59,62]},
+ {n:'Open D (DADF♯AD)',s:[38,45,50,54,57,62]},
+ {n:'טון שלם למטה (D)',s:[38,43,48,53,57,62]}];
+let A4=store.get('a4',440),tIdx=store.get('tuning',0),locked=-1;
+if(!TUNINGS[tIdx])tIdx=0;
+const freqOf=m=>A4*Math.pow(2,(m-69)/12);
+const nameOf=m=>NAMES[((m%12)+12)%12];
+const octOf=m=>Math.floor(m/12)-1;
+
+$('tuning').innerHTML=TUNINGS.map((t,i)=>`<option value="${i}">${t.n}</option>`).join('');
+$('tuning').value=tIdx;
+$('tuning').onchange=e=>{tIdx=+e.target.value;locked=-1;store.set('tuning',tIdx);drawStrings()};
+const setA=v=>{A4=Math.max(430,Math.min(450,v));$('aVal').textContent=A4;store.set('a4',A4)};
+$('aMinus').onclick=()=>setA(A4-1);$('aPlus').onclick=()=>setA(A4+1);setA(A4);
+
+function drawStrings(){
+  const s=TUNINGS[tIdx].s;
+  $('strings').innerHTML=s.map((m,i)=>`<button data-i="${i}" class="${locked===i?'on':''}" aria-label="מיתר ${6-i}">${nameOf(m)}<small>${6-i}</small></button>`).join('');
+  $('shint').textContent=locked<0?'מצב אוטומטי: המיתר מזוהה לבד. הקשה על מיתר נועלת אותו ומשמיעה צליל ייחוס.':'המיתר נעול. הקשה נוספת עליו מחזירה למצב אוטומטי.';
+}
+$('strings').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;
+  if(locked===i){locked=-1}else{locked=i;pluck(freqOf(TUNINGS[tIdx].s[i]))}drawStrings()};
+drawStrings();
+
+/* reference tone: soft plucked string */
+function pluck(f){
+  const c=audio(),t=c.currentTime,g=c.createGain(),lp=c.createBiquadFilter();
+  lp.type='lowpass';lp.frequency.setValueAtTime(f*8,t);lp.frequency.exponentialRampToValueAtTime(f*2,t+1.5);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.35,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+2.6);
+  [[1,'triangle',1],[2,'sine',.35],[3,'sine',.15]].forEach(([h,type,a])=>{const o=c.createOscillator(),og=c.createGain();o.type=type;o.frequency.value=f*h;og.gain.value=a;o.connect(og).connect(lp);o.start(t);o.stop(t+2.7)});
+  lp.connect(g).connect(c.destination);
+}
+
+/* gauge ticks */
+{
+  const R1=160,cx=200,cy=210;let h='';
+  for(let c=-50;c<=50;c+=5){const a=(c/50)*60*Math.PI/180,big=c%25===0,r2=big?128:140;
+    const x1=cx+R1*Math.sin(a)*.93,y1=cy-R1*Math.cos(a)*.93,x2=cx+r2*Math.sin(a),y2=cy-r2*Math.cos(a);
+    h+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--ink)" stroke-opacity="${c===0?.9:big?.55:.25}" stroke-width="${c===0?4:big?3:2}" stroke-linecap="round"/>`;
+    if(big&&c!==0)h+=`<text x="${(cx+112*Math.sin(a)).toFixed(1)}" y="${(cy-112*Math.cos(a)+5).toFixed(1)}" font-size="14" fill="var(--mute)" text-anchor="middle">${c>0?'+':''}${c}</text>`;}
+  $('ticks').innerHTML=h;
+  const z=5/50*60*Math.PI/180,p=(s)=>`${(cx+160*Math.sin(s)).toFixed(1)} ${(cy-160*Math.cos(s)).toFixed(1)}`;
+  $('zone').setAttribute('d',`M${p(-z)} A160 160 0 0 1 ${p(z)}`);
+}
+const setNeedle=c=>{$('needle').style.transform=`rotate(${Math.max(-50,Math.min(50,c))/50*60}deg)`};
+
+/* ---------- pitch detection (YIN) ---------- */
+let stream=null,analyser=null,buf=null,raf=0,hist=[],smooth=0,lastSeen=0,frame=0;
+function yin(b,sr){
+  let rms=0;for(let i=0;i<b.length;i++)rms+=b[i]*b[i];rms=Math.sqrt(rms/b.length);
+  if(rms<0.008)return -1;
+  const W=b.length>>1,tMin=Math.floor(sr/1000),tMax=Math.min(W-1,Math.floor(sr/65));
+  const d=new Float32Array(tMax+1);
+  for(let t=1;t<=tMax;t++){let s=0;for(let i=0;i<W;i++){const x=b[i]-b[i+t];s+=x*x}d[t]=s}
+  let run=0;d[0]=1;for(let t=1;t<=tMax;t++){run+=d[t];d[t]=run?d[t]*t/run:1}
+  let tau=-1;
+  for(let t=tMin;t<tMax;t++){if(d[t]<0.12){while(t+1<tMax&&d[t+1]<d[t])t++;tau=t;break}}
+  if(tau<0){let m=1;for(let t=tMin;t<tMax;t++)if(d[t]<m){m=d[t];tau=t}if(m>0.3)return -1}
+  const a=d[tau-1],c=d[tau],e=d[tau+1],den=a+e-2*c;
+  const bt=den?tau+(a-e)/(2*den):tau;
+  return sr/bt;
+}
+const median=a=>{const s=[...a].sort((x,y)=>x-y);return s[s.length>>1]};
+
+function tick(){
+  raf=requestAnimationFrame(tick);
+  if(++frame%2)return;
+  analyser.getFloatTimeDomainData(buf);
+  const f=yin(buf,ctx.sampleRate),now=performance.now();
+  if(f>0&&f<1400){
+    if(hist.length&&Math.abs(Math.log2(f/median(hist)))>0.05)hist=[];
+    hist.push(f);if(hist.length>7)hist.shift();
+    lastSeen=now;show(median(hist));
+  }else if(now-lastSeen>1200){hist=[];idle()}
+}
+function show(f){
+  const strs=TUNINGS[tIdx].s;let target,si=-1;
+  const midi=69+12*Math.log2(f/A4);
+  if(locked>=0){si=locked;target=strs[si]}
+  else{let best=1e9;strs.forEach((m,i)=>{const d=Math.abs(midi-m);if(d<best){best=d;si=i}});
+    if(best>3.5){si=-1;target=Math.round(midi)}else target=strs[si];}
+  const cents=1200*Math.log2(f/freqOf(target));
+  smooth=Math.abs(cents-smooth)>25?cents:smooth*0.6+cents*0.4;
+  setNeedle(smooth);
+  $('note').innerHTML=`${nameOf(target)}<sub>${octOf(target)}</sub>`;
+  $('hz').textContent=f.toFixed(1)+' Hz';
+  const r=Math.round(smooth);$('cents').textContent=(r>0?'+':'')+r+' סנט';
+  const ok=Math.abs(smooth)<=3;
+  $('face').className='face '+(ok?'inTune':'offTune');
+  $('status').textContent=ok?'מכוון ✓':smooth<0?(smooth<-50?'נמוך מאוד, הדקו את המיתר':'נמוך, הדקו מעט'):(smooth>50?'גבוה מאוד, שחררו את המיתר':'גבוה, שחררו מעט');
+  [...$('strings').children].forEach((b,i)=>b.classList.toggle('hit',i===si&&ok));
+}
+function idle(){
+  $('face').className='face';setNeedle(0);smooth=0;
+  $('status').textContent=stream?'מקשיב… נגנו מיתר אחד':'לחצו על "הפעלת מיקרופון" ונגנו מיתר';
+  $('hz').textContent='— Hz';$('cents').textContent='0 סנט';
+  [...$('strings').children].forEach(b=>b.classList.remove('hit'));
+}
+async function startMic(){
+  const m=$('micMsg');m.classList.remove('show');
+  try{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nomedia');
+    const c=audio();
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    const src=c.createMediaStreamSource(stream),hp=c.createBiquadFilter(),lp=c.createBiquadFilter();
+    hp.type='highpass';hp.frequency.value=60;lp.type='lowpass';lp.frequency.value=1500;
+    analyser=c.createAnalyser();analyser.fftSize=4096;buf=new Float32Array(analyser.fftSize);
+    src.connect(hp).connect(lp).connect(analyser);
+    $('mic').textContent='עצירת מיקרופון';$('mic').classList.add('live');idle();tick();
+  }catch(e){
+    stream=null;
+    m.textContent=e.message==='nomedia'||e.name==='NotAllowedError'||e.name==='SecurityError'
+      ?'אין גישה למיקרופון בתצוגה הזו. פתחו את הקובץ ישירות בדפדפן (Chrome או Safari) ואשרו גישה למיקרופון. בינתיים אפשר לכוון לפי האוזן: הקישו על מיתר כדי לשמוע צליל ייחוס.'
+      :'לא הצלחתי להפעיל את המיקרופון ('+e.name+'). בדקו שהוא מחובר ושיש הרשאה.';
+    m.classList.add('show');
+  }
+}
+function stopMic(){cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('mic').textContent='הפעלת מיקרופון';$('mic').classList.remove('live');idle()}
+$('mic').onclick=()=>stream?stopMic():startMic();
+
+/* ---------- metronome ---------- */
+const TEMPI=[[40,'Grave'],[60,'Largo'],[66,'Larghetto'],[76,'Adagio'],[108,'Andante'],[120,'Moderato'],[156,'Allegro'],[176,'Vivace'],[200,'Presto'],[999,'Prestissimo']];
+let bpm=store.get('bpm',90),beats=store.get('beats',4),sub=store.get('sub',1),vol=store.get('vol',80);
+let playing=false,timer=0,nextT=0,step=0,queue=[],vraf=0;
+const SUBS=[[1,'♩'],[2,'♫'],[3,'שלישון'],[4,'♬']];
+function drawSeg(){
+  $('segBeats').innerHTML=[1,2,3,4,5,6,7,8,9,12].map(n=>`<button data-n="${n}" aria-pressed="${n===beats}">${n}</button>`).join('');
+  $('segSub').innerHTML=SUBS.map(([n,l])=>`<button data-n="${n}" aria-pressed="${n===sub}">${l}</button>`).join('');
+  $('dots').innerHTML=Array.from({length:beats},(_,i)=>`<span class="dot${i===0&&$('accent').checked?' acc':''}"></span>`).join('');
+}
+const setBpm=v=>{bpm=Math.max(30,Math.min(250,Math.round(v)));$('bpm').textContent=bpm;$('bRange').value=bpm;
+  $('tname').textContent='BPM · '+TEMPI.find(t=>bpm<t[0])[1];store.set('bpm',bpm)};
+$('segBeats').onclick=e=>{const b=e.target.closest('button');if(!b)return;beats=+b.dataset.n;step=0;store.set('beats',beats);drawSeg()};
+$('segSub').onclick=e=>{const b=e.target.closest('button');if(!b)return;sub=+b.dataset.n;step=0;store.set('sub',sub);drawSeg()};
+$('accent').onchange=drawSeg;
+$('bRange').oninput=e=>setBpm(+e.target.value);
+let hold=0;
+const holdBtn=(el,d)=>{const go=()=>setBpm(bpm+d);
+  el.addEventListener('pointerdown',e=>{e.preventDefault();go();let n=0;hold=setInterval(()=>{n++;if(n>4)go()},90)});
+  ['pointerup','pointerleave','pointercancel'].forEach(t=>el.addEventListener(t,()=>clearInterval(hold)))};
+holdBtn($('bMinus'),-1);holdBtn($('bPlus'),1);
+$('vol').value=vol;$('vol').oninput=e=>{vol=+e.target.value;store.set('vol',vol)};
+let taps=[];
+$('tap').onclick=()=>{const n=performance.now();if(taps.length&&n-taps[taps.length-1]>2000)taps=[];taps.push(n);if(taps.length>5)taps.shift();
+  if(taps.length>1){const iv=(taps[taps.length-1]-taps[0])/(taps.length-1);setBpm(60000/iv)}};
+
+function click(t,kind){
+  const c=ctx,o=c.createOscillator(),g=c.createGain(),v=vol/100;
+  const f=kind===2?1760:kind===1?1175:880,a=(kind===0?0.35:kind===2?1:0.7)*v;
+  o.type='sine';o.frequency.value=f;
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(a,0.0002),t+0.002);g.gain.exponentialRampToValueAtTime(0.0001,t+0.05);
+  o.connect(g).connect(c.destination);o.start(t);o.stop(t+0.06);
+}
+function scheduler(){
+  while(nextT<ctx.currentTime+0.12){
+    const beat=Math.floor(step/sub)%beats,onBeat=step%sub===0;
+    const kind=!onBeat?0:(beat===0&&$('accent').checked&&beats>1)?2:1;
+    click(nextT,kind);
+    if(onBeat)queue.push([nextT,beat]);
+    nextT+=60/bpm/sub;step=(step+1)%(beats*sub);
+  }
+}
+function vis(){
+  vraf=requestAnimationFrame(vis);
+  while(queue.length&&queue[0][0]<=ctx.currentTime){const [,b]=queue.shift();
+    [...$('dots').children].forEach((d,i)=>d.classList.toggle('lit',i===b))}
+}
+function startMet(){audio();step=0;queue=[];nextT=ctx.currentTime+0.06;scheduler();timer=setInterval(scheduler,25);vis();
+  playing=true;$('play').textContent='עצירה';$('play').classList.add('live')}
+function stopMet(){clearInterval(timer);cancelAnimationFrame(vraf);playing=false;$('play').textContent='הפעלה';$('play').classList.remove('live');
+  [...$('dots').children].forEach(d=>d.classList.remove('lit'))}
+$('play').onclick=()=>playing?stopMet():startMet();
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!$('paneM').hidden&&e.target.tagName!=='INPUT'){e.preventDefault();playing?stopMet():startMet()}});
+
+drawSeg();setBpm(bpm);showTab(store.get('tab','T'));
+}
+</script>
+</body>
+</html>
