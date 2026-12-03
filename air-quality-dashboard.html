@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>דשבורד איכות אוויר</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        h1 {
+            text-align: center;
+            font-size: 2rem;
+            margin-bottom: 8px;
+            background: linear-gradient(90deg, #00d2ff, #3a7bd5);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 24px;
+            font-size: 0.95rem;
+        }
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 24px;
+        }
+        .controls select, .controls button {
+            padding: 10px 20px;
+            border: 1px solid #444;
+            border-radius: 8px;
+            background: #1e1e2f;
+            color: #e0e0e0;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .controls select:hover, .controls button:hover {
+            border-color: #3a7bd5;
+            background: #2a2a4a;
+        }
+        .btn-csv {
+            background: linear-gradient(135deg, #00b09b, #96c93d) !important;
+            border: none !important;
+            color: #fff !important;
+            font-weight: bold;
+        }
+        .btn-csv:hover { opacity: 0.85; }
+        .dashboard {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        .chart-container {
+            background: rgba(30, 30, 47, 0.85);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 24px;
+            border: 1px solid #333;
+            backdrop-filter: blur(10px);
+        }
+        .chart-title {
+            font-size: 1.2rem;
+            margin-bottom: 4px;
+            color: #ccc;
+        }
+        .chart-who {
+            font-size: 0.8rem;
+            color: #e74c3c;
+            margin-bottom: 12px;
+        }
+        canvas { max-height: 350px; }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .stat-card {
+            background: rgba(30, 30, 47, 0.85);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #333;
+            text-align: center;
+        }
+        .stat-card .city-name { font-size: 1.1rem; color: #aaa; margin-bottom: 8px; }
+        .stat-card .stat-value { font-size: 2rem; font-weight: bold; }
+        .stat-card .stat-label { font-size: 0.8rem; color: #777; margin-top: 4px; }
+        .good { color: #2ecc71; }
+        .warning { color: #f39c12; }
+        .danger { color: #e74c3c; }
+        .legend-note {
+            text-align: center;
+            color: #666;
+            font-size: 0.85rem;
+            margin-top: 16px;
+        }
+        @media (max-width: 600px) {
+            h1 { font-size: 1.4rem; }
+            .chart-container { padding: 14px; }
+        }
+    </style>
+</head>
+<body>
+
+<h1>דשבורד איכות אוויר - מדידות שנתיות</h1>
+<p class="subtitle">נתונים פיקטיביים ל-4 ערים | 12 חודשים | סף WHO מסומן באדום</p>
+
+<div class="dashboard">
+    <div class="controls">
+        <select id="metricSelect">
+            <option value="pm25">PM2.5 (μg/m³)</option>
+            <option value="co2">CO2 (ppm)</option>
+            <option value="humidity">לחות (%)</option>
+        </select>
+        <button class="btn-csv" onclick="downloadCSV()">⬇ הורד CSV</button>
+    </div>
+
+    <div class="stats-grid" id="statsGrid"></div>
+
+    <div class="chart-container">
+        <div class="chart-title" id="chartTitle">PM2.5 (μg/m³) - ממוצע חודשי</div>
+        <div class="chart-who" id="chartWho">סף WHO: 15 μg/m³ (ממוצע שנתי)</div>
+        <canvas id="mainChart"></canvas>
+    </div>
+
+    <p class="legend-note">לחץ על שם העיר במקרא כדי להפעיל/לכבות את סדרת הנתונים | נקודות אדומות = חריגה מסף WHO</p>
+</div>
+
+<script>
+const MONTHS = ['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+const MONTHS_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+const CITIES = ['תל אביב', 'ירושלים', 'חיפה', 'באר שבע'];
+const CITY_COLORS = ['#3a7bd5', '#00d2ff', '#f39c12', '#2ecc71'];
+
+const WHO_THRESHOLDS = {
+    pm25: 15,
+    co2: 1000,
+    humidity: 70
+};
+
+const METRIC_INFO = {
+    pm25: { label: 'PM2.5 (μg/m³)', whoText: 'סף WHO: 15 μg/m³ (ממוצע שנתי)', unit: 'μg/m³' },
+    co2: { label: 'CO2 (ppm)', whoText: 'סף WHO: 1,000 ppm (סביבה פנימית)', unit: 'ppm' },
+    humidity: { label: 'לחות (%)', whoText: 'סף מומלץ: 70% (לחות גבוהה מדי)', unit: '%' }
+};
+
+// Fictional data
+const DATA = {
+    pm25: {
+        'תל אביב':  [12, 14, 11, 9, 8, 10, 13, 16, 18, 15, 13, 11],
+        'ירושלים':   [10, 12, 9, 8, 7, 9, 11, 14, 17, 19, 14, 10],
+        'חיפה':      [14, 16, 13, 11, 10, 12, 15, 19, 22, 18, 15, 13],
+        'באר שבע':   [18, 22, 17, 14, 12, 15, 20, 25, 28, 21, 16, 14]
+    },
+    co2: {
+        'תל אביב':  [820, 850, 790, 760, 730, 780, 870, 950, 1020, 1080, 920, 840],
+        'ירושלים':   [680, 710, 660, 640, 620, 650, 720, 790, 860, 910, 780, 700],
+        'חיפה':      [880, 920, 850, 810, 780, 830, 930, 1010, 1100, 1050, 940, 870],
+        'באר שבע':   [750, 780, 720, 690, 670, 710, 800, 880, 960, 1030, 850, 760]
+    },
+    humidity: {
+        'תל אביב':  [68, 65, 60, 52, 48, 55, 62, 67, 72, 75, 70, 66],
+        'ירושלים':   [58, 55, 50, 42, 38, 44, 52, 58, 64, 68, 60, 56],
+        'חיפה':      [72, 70, 65, 58, 54, 60, 68, 73, 78, 80, 74, 71],
+        'באר שבע':   [42, 38, 34, 28, 24, 30, 38, 44, 50, 55, 48, 40]
+    }
+};
+
+let chart = null;
+
+function getStatusClass(value, metric) {
+    const threshold = WHO_THRESHOLDS[metric];
+    if (metric === 'humidity') {
+        if (value > threshold) return 'danger';
+        if (value > threshold * 0.85) return 'warning';
+        return 'good';
+    }
+    if (value > threshold) return 'danger';
+    if (value > threshold * 0.8) return 'warning';
+    return 'good';
+}
+
+function updateStats(metric) {
+    const grid = document.getElementById('statsGrid');
+    grid.innerHTML = '';
+    const info = METRIC_INFO[metric];
+    CITIES.forEach((city, i) => {
+        const values = DATA[metric][city];
+        const avg = (values.reduce((a, b) => a + b, 0) / values.length).toFixed(1);
+        const max = Math.max(...values);
+        const cls = getStatusClass(avg, metric);
+        grid.innerHTML += `
+            <div class="stat-card">
+                <div class="city-name">${city}</div>
+                <div class="stat-value ${cls}">${avg}</div>
+                <div class="stat-label">${info.unit} ממוצע שנתי | שיא: ${max}</div>
+            </div>`;
+    });
+}
+
+function buildChart(metric) {
+    const info = METRIC_INFO[metric];
+    const threshold = WHO_THRESHOLDS[metric];
+
+    document.getElementById('chartTitle').textContent = info.label + ' - ממוצע חודשי';
+    document.getElementById('chartWho').textContent = info.whoText;
+
+    const datasets = CITIES.map((city, i) => {
+        const values = DATA[metric][city];
+        const pointColors = values.map(v => v > threshold ? '#e74c3c' : CITY_COLORS[i]);
+        const pointRadius = values.map(v => v > threshold ? 7 : 4);
+        const pointBorder = values.map(v => v > threshold ? '#ff6b6b' : CITY_COLORS[i]);
+        return {
+            label: city,
+            data: values,
+            borderColor: CITY_COLORS[i],
+            backgroundColor: CITY_COLORS[i] + '22',
+            pointBackgroundColor: pointColors,
+            pointBorderColor: pointBorder,
+            pointRadius: pointRadius,
+            pointHoverRadius: 9,
+            borderWidth: 2.5,
+            tension: 0.35,
+            fill: false
+        };
+    });
+
+    // WHO threshold line
+    datasets.push({
+        label: 'סף WHO',
+        data: Array(12).fill(threshold),
+        borderColor: '#e74c3c',
+        borderWidth: 2,
+        borderDash: [8, 4],
+        pointRadius: 0,
+        fill: false
+    });
+
+    if (chart) chart.destroy();
+
+    chart = new Chart(document.getElementById('mainChart'), {
+        type: 'line',
+        data: { labels: MONTHS, datasets },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+                legend: {
+                    position: 'top',
+                    labels: { color: '#ccc', usePointStyle: true, padding: 16, font: { size: 13 } },
+                    onClick: function(e, legendItem, legend) {
+                        const index = legendItem.datasetIndex;
+                        const ci = legend.chart;
+                        const meta = ci.getDatasetMeta(index);
+                        meta.hidden = meta.hidden === null ? !ci.data.datasets[index].hidden : null;
+                        ci.update();
+                    }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(20,20,40,0.95)',
+                    titleColor: '#fff',
+                    bodyColor: '#ccc',
+                    borderColor: '#444',
+                    borderWidth: 1,
+                    callbacks: {
+                        afterBody: function(context) {
+                            const val = context[0].raw;
+                            if (val > threshold) return '⚠ חריגה מסף WHO!';
+                            return '';
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    ticks: { color: '#888' },
+                    grid: { color: 'rgba(255,255,255,0.05)' }
+                },
+                y: {
+                    ticks: { color: '#888' },
+                    grid: { color: 'rgba(255,255,255,0.08)' }
+                }
+            }
+        }
+    });
+}
+
+function downloadCSV() {
+    let csv = '\uFEFF';  // BOM for Hebrew support
+    csv += 'עיר,חודש,PM2.5 (μg/m³),CO2 (ppm),לחות (%)\n';
+    CITIES.forEach(city => {
+        MONTHS.forEach((month, i) => {
+            csv += `${city},${month},${DATA.pm25[city][i]},${DATA.co2[city][i]},${DATA.humidity[city][i]}\n`;
+        });
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'air_quality_data.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
+// Init
+document.getElementById('metricSelect').addEventListener('change', function() {
+    const metric = this.value;
+    updateStats(metric);
+    buildChart(metric);
+});
+
+updateStats('pm25');
+buildChart('pm25');
+</script>
+</body>
+</html>
