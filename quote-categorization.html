@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>סיווג ציטוטים - ראיונות דוקטורנטים</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            min-height: 100vh;
+            direction: rtl;
+        }
+
+        header {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            padding: 2rem;
+            text-align: center;
+            border-bottom: 3px solid #6366f1;
+        }
+
+        header h1 {
+            font-size: 1.8rem;
+            color: #c7d2fe;
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: #94a3b8;
+            font-size: 0.95rem;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 2rem;
+        }
+
+        /* Quotes pool */
+        .quotes-pool {
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid #334155;
+            min-height: 400px;
+        }
+
+        .quotes-pool h2 {
+            color: #a5b4fc;
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .quote-card {
+            background: #334155;
+            border-radius: 8px;
+            padding: 1rem 1.2rem;
+            margin-bottom: 0.75rem;
+            cursor: grab;
+            border-right: 4px solid #6366f1;
+            transition: all 0.2s ease;
+            user-select: none;
+            position: relative;
+        }
+
+        .quote-card:active { cursor: grabbing; }
+
+        .quote-card:hover {
+            background: #3e4c63;
+            transform: translateX(-4px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .quote-card .quote-text {
+            font-size: 0.9rem;
+            line-height: 1.6;
+            color: #cbd5e1;
+        }
+
+        .quote-card .quote-text::before { content: '\201F'; color: #6366f1; font-size: 1.4rem; margin-left: 4px; }
+        .quote-card .quote-text::after { content: '\201E'; color: #6366f1; font-size: 1.4rem; margin-right: 4px; }
+
+        .quote-card .quote-source {
+            font-size: 0.8rem;
+            color: #64748b;
+            margin-top: 0.5rem;
+            font-style: italic;
+        }
+
+        .quote-card .quote-id {
+            position: absolute;
+            top: 8px;
+            left: 10px;
+            background: #6366f1;
+            color: white;
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+
+        /* Categories area */
+        .categories-area {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .stats-bar {
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 1.2rem 1.5rem;
+            border: 1px solid #334155;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .stats-bar h3 {
+            color: #a5b4fc;
+            font-size: 1rem;
+            width: 100%;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: #334155;
+            padding: 0.4rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+        }
+
+        .stat-badge .stat-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .stat-badge .stat-count {
+            font-weight: bold;
+            color: #e2e8f0;
+            min-width: 18px;
+            text-align: center;
+        }
+
+        .categories-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .category-zone {
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 1.2rem;
+            border: 2px dashed #475569;
+            min-height: 180px;
+            transition: all 0.3s ease;
+        }
+
+        .category-zone.drag-over {
+            border-color: #6366f1;
+            background: #1e2a4a;
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.15);
+        }
+
+        .category-zone h3 {
+            font-size: 1rem;
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .category-zone .zone-empty {
+            text-align: center;
+            color: #475569;
+            font-size: 0.85rem;
+            padding: 2rem 0;
+        }
+
+        .category-zone .quote-card {
+            background: #253048;
+            border-right-width: 3px;
+            font-size: 0.85rem;
+        }
+
+        .category-zone .quote-card:hover {
+            background: #2d3a52;
+        }
+
+        /* Category colors */
+        .cat-motivation { --cat-color: #22c55e; }
+        .cat-motivation h3 { color: #4ade80; }
+        .cat-motivation .quote-card { border-right-color: #22c55e; }
+
+        .cat-identity { --cat-color: #f59e0b; }
+        .cat-identity h3 { color: #fbbf24; }
+        .cat-identity .quote-card { border-right-color: #f59e0b; }
+
+        .cat-challenges { --cat-color: #ef4444; }
+        .cat-challenges h3 { color: #f87171; }
+        .cat-challenges .quote-card { border-right-color: #ef4444; }
+
+        .cat-support { --cat-color: #06b6d4; }
+        .cat-support h3 { color: #22d3ee; }
+        .cat-support .quote-card { border-right-color: #06b6d4; }
+
+        .cat-growth { --cat-color: #a855f7; }
+        .cat-growth h3 { color: #c084fc; }
+        .cat-growth .quote-card { border-right-color: #a855f7; }
+
+        .cat-future { --cat-color: #ec4899; }
+        .cat-future h3 { color: #f472b6; }
+        .cat-future .quote-card { border-right-color: #ec4899; }
+
+        /* Export button */
+        .export-section {
+            text-align: center;
+            padding: 1.5rem;
+        }
+
+        .btn-export {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            border: none;
+            padding: 0.9rem 2.5rem;
+            font-size: 1.05rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.3s ease;
+        }
+
+        .btn-export:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-export:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-reset {
+            background: transparent;
+            color: #94a3b8;
+            border: 1px solid #475569;
+            padding: 0.7rem 1.8rem;
+            font-size: 0.9rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: inherit;
+            margin-right: 1rem;
+            transition: all 0.2s ease;
+        }
+
+        .btn-reset:hover {
+            border-color: #ef4444;
+            color: #f87171;
+        }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .container { grid-template-columns: 1fr; }
+            .categories-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>סיווג ציטוטים מראיונות דוקטורנטים</h1>
+        <p>גררו כל ציטוט לקטגוריה המתאימה כדי לסווג את חוויות המחקר</p>
+    </header>
+
+    <div class="container">
+        <div class="quotes-pool" id="quotesPool">
+            <h2>&#128221; ציטוטים לסיווג (<span id="poolCount">10</span>)</h2>
+            <div id="poolList"></div>
+        </div>
+
+        <div class="categories-area">
+            <div class="stats-bar">
+                <h3>&#128202; ספירה חיה לפי קטגוריה</h3>
+                <div id="statsContainer"></div>
+            </div>
+
+            <div class="categories-grid" id="categoriesGrid"></div>
+
+            <div class="export-section">
+                <button class="btn-reset" onclick="resetAll()">&#8634; איפוס</button>
+                <button class="btn-export" id="btnExport" onclick="exportReport()">&#128196; ייצוא דוח HTML</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const quotes = [
+            { id: 1, text: "הרגע שבו הבנתי שאני באמת תורמת משהו חדש לתחום, הרגשתי שכל הלילות הלבנים היו שווים. זה נתן לי כוח להמשיך.", source: "מרואיינת 3, שנה שלישית, מדעי החברה" },
+            { id: 2, text: "אני כבר לא מזדהה כסטודנט. אני חוקר. השינוי הזה קרה לאט, אבל כשעמדתי בכנס והצגתי את הממצאים שלי, הרגשתי שזו הזהות שלי.", source: "מרואיין 7, שנה רביעית, פסיכולוגיה" },
+            { id: 3, text: "יש ימים שאני שואל את עצמי למה בכלל התחלתי. ואז אני נזכר בשאלה שהניעה אותי מההתחלה, ומשהו בפנים שוב נדלק.", source: "מרואיין 1, שנה שנייה, חינוך" },
+            { id: 4, text: "המנחה שלי אמר לי פעם: 'את לא צריכה לדעת הכל, את צריכה לדעת לשאול את השאלות הנכונות'. המשפט הזה שינה לי את הגישה לחלוטין.", source: "מרואיינת 5, שנה שלישית, סוציולוגיה" },
+            { id: 5, text: "הבדידות במחקר היא אמיתית. אתה יושב לבד מול הנתונים, ואף אחד באמת לא מבין מה אתה עובר. חסרה לי קהילה אקדמית תומכת.", source: "מרואיין 9, שנה רביעית, היסטוריה" },
+            { id: 6, text: "למדתי יותר מהכישלונות שלי מאשר מההצלחות. כל ניסוי שלא עבד לימד אותי משהו חדש על עצמי ועל הגישה שלי למחקר.", source: "מרואיינת 2, שנה שלישית, ביולוגיה" },
+            { id: 7, text: "אני חולמת על הרגע שבו אסיים ואוכל סוף סוף להרגיש שהגעתי למקום. אבל גם מפחדת מהריק שיגיע אחרי.", source: "מרואיינת 8, שנה חמישית, ספרות" },
+            { id: 8, text: "קבוצת המחקר שלנו היא כמו משפחה. בלי התמיכה של הקולגות, לא הייתי מחזיקה מעמד. הם מבינים בדיוק מה עוברים עליי.", source: "מרואיינת 4, שנה שנייה, מדעי המוח" },
+            { id: 9, text: "בהתחלה רציתי לשנות את העולם. עכשיו אני מבין שלשנות תפיסה אחת קטנה בתחום שלי — זה כבר מספיק ומשמעותי.", source: "מרואיין 6, שנה רביעית, פילוסופיה" },
+            { id: 10, text: "הדוקטורט לימד אותי לחיות עם חוסר ודאות. אני לא יודע מה יהיה בפרק הבא של הדיסרטציה, וזה בסדר. גדלתי בזכות אי-הוודאות הזו.", source: "מרואיין 10, שנה שלישית, מדע המדינה" }
+        ];
+
+        const categories = [
+            { id: "motivation", name: "מוטיבציה", icon: "&#128293;", color: "#22c55e", cssClass: "cat-motivation" },
+            { id: "identity", name: "זהות מקצועית", icon: "&#129489;&#8205;&#127891;", color: "#f59e0b", cssClass: "cat-identity" },
+            { id: "challenges", name: "אתגרים וקשיים", icon: "&#9889;", color: "#ef4444", cssClass: "cat-challenges" },
+            { id: "support", name: "תמיכה וליווי", icon: "&#129309;", color: "#06b6d4", cssClass: "cat-support" },
+            { id: "growth", name: "צמיחה אישית", icon: "&#127793;", color: "#a855f7", cssClass: "cat-growth" },
+            { id: "future", name: "מבט לעתיד", icon: "&#128302;", color: "#ec4899", cssClass: "cat-future" }
+        ];
+
+        // State: maps quote id -> category id (or null if in pool)
+        let assignments = {};
+
+        function init() {
+            buildCategories();
+            buildStats();
+            renderAll();
+        }
+
+        function buildCategories() {
+            const grid = document.getElementById('categoriesGrid');
+            grid.innerHTML = categories.map(cat => `
+                <div class="category-zone ${cat.cssClass}" id="zone-${cat.id}"
+                     ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event, '${cat.id}')">
+                    <h3>${cat.icon} ${cat.name} (<span id="count-${cat.id}">0</span>)</h3>
+                    <div id="list-${cat.id}" class="zone-list"></div>
+                </div>
+            `).join('');
+        }
+
+        function buildStats() {
+            const container = document.getElementById('statsContainer');
+            container.innerHTML = categories.map(cat => `
+                <div class="stat-badge">
+                    <span class="stat-dot" style="background:${cat.color}"></span>
+                    <span>${cat.name}:</span>
+                    <span class="stat-count" id="stat-${cat.id}">0</span>
+                </div>
+            `).join('');
+        }
+
+        function createQuoteHTML(q) {
+            return `<div class="quote-card" draggable="true" id="quote-${q.id}"
+                         ondragstart="onDragStart(event, ${q.id})">
+                        <span class="quote-id">${q.id}</span>
+                        <div class="quote-text">${q.text}</div>
+                        <div class="quote-source">${q.source}</div>
+                    </div>`;
+        }
+
+        function renderAll() {
+            // Pool
+            const poolList = document.getElementById('poolList');
+            const poolQuotes = quotes.filter(q => !assignments[q.id]);
+            poolList.innerHTML = poolQuotes.length
+                ? poolQuotes.map(createQuoteHTML).join('')
+                : '<div style="text-align:center;color:#475569;padding:2rem">כל הציטוטים סווגו!</div>';
+            document.getElementById('poolCount').textContent = poolQuotes.length;
+
+            // Categories
+            categories.forEach(cat => {
+                const list = document.getElementById(`list-${cat.id}`);
+                const catQuotes = quotes.filter(q => assignments[q.id] === cat.id);
+                list.innerHTML = catQuotes.length
+                    ? catQuotes.map(createQuoteHTML).join('')
+                    : '<div class="zone-empty">גררו ציטוטים לכאן</div>';
+                document.getElementById(`count-${cat.id}`).textContent = catQuotes.length;
+                document.getElementById(`stat-${cat.id}`).textContent = catQuotes.length;
+            });
+
+            // Export button state
+            const classified = Object.keys(assignments).length;
+            document.getElementById('btnExport').disabled = classified === 0;
+        }
+
+        // Drag & Drop
+        let draggedId = null;
+
+        function onDragStart(e, id) {
+            draggedId = id;
+            e.dataTransfer.effectAllowed = 'move';
+            e.target.style.opacity = '0.5';
+            setTimeout(() => { if (e.target) e.target.style.opacity = '0.5'; }, 0);
+        }
+
+        document.addEventListener('dragend', (e) => {
+            document.querySelectorAll('.quote-card').forEach(c => c.style.opacity = '1');
+            document.querySelectorAll('.category-zone').forEach(z => z.classList.remove('drag-over'));
+        });
+
+        function onDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            e.currentTarget.classList.add('drag-over');
+        }
+
+        function onDragLeave(e) {
+            e.currentTarget.classList.remove('drag-over');
+        }
+
+        function onDrop(e, catId) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('drag-over');
+            if (draggedId !== null) {
+                assignments[draggedId] = catId;
+                draggedId = null;
+                renderAll();
+            }
+        }
+
+        // Allow dropping back to pool
+        const pool = document.getElementById('quotesPool');
+        pool.addEventListener('dragover', (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; });
+        pool.addEventListener('drop', (e) => {
+            e.preventDefault();
+            if (draggedId !== null) {
+                delete assignments[draggedId];
+                draggedId = null;
+                renderAll();
+            }
+        });
+
+        function resetAll() {
+            assignments = {};
+            renderAll();
+        }
+
+        function exportReport() {
+            const classified = quotes.filter(q => assignments[q.id]);
+            if (classified.length === 0) return;
+
+            const catSections = categories.map(cat => {
+                const catQuotes = quotes.filter(q => assignments[q.id] === cat.id);
+                if (catQuotes.length === 0) return '';
+                return `
+                    <div style="margin-bottom:2rem;">
+                        <h2 style="color:${cat.color};border-bottom:2px solid ${cat.color};padding-bottom:0.5rem;">
+                            ${cat.icon} ${cat.name} (${catQuotes.length})
+                        </h2>
+                        ${catQuotes.map(q => `
+                            <div style="background:#f8fafc;border-radius:8px;padding:1rem 1.2rem;margin:0.75rem 0;border-right:4px solid ${cat.color};">
+                                <p style="line-height:1.7;color:#334155;">\u201F${q.text}\u201E</p>
+                                <p style="color:#64748b;font-style:italic;font-size:0.85rem;margin-top:0.5rem;">${q.source}</p>
+                            </div>
+                        `).join('')}
+                    </div>`;
+            }).filter(Boolean).join('');
+
+            const unclassified = quotes.filter(q => !assignments[q.id]);
+            const unclassifiedSection = unclassified.length ? `
+                <div style="margin-bottom:2rem;">
+                    <h2 style="color:#94a3b8;border-bottom:2px solid #94a3b8;padding-bottom:0.5rem;">
+                        &#128221; לא סווגו (${unclassified.length})
+                    </h2>
+                    ${unclassified.map(q => `
+                        <div style="background:#f8fafc;border-radius:8px;padding:1rem 1.2rem;margin:0.75rem 0;border-right:4px solid #94a3b8;">
+                            <p style="line-height:1.7;color:#334155;">\u201F${q.text}\u201E</p>
+                            <p style="color:#64748b;font-style:italic;font-size:0.85rem;margin-top:0.5rem;">${q.source}</p>
+                        </div>
+                    `).join('')}
+                </div>` : '';
+
+            const summaryRows = categories
+                .filter(cat => quotes.some(q => assignments[q.id] === cat.id))
+                .map(cat => {
+                    const count = quotes.filter(q => assignments[q.id] === cat.id).length;
+                    return `<tr>
+                        <td style="padding:0.5rem 1rem;border:1px solid #e2e8f0;">${cat.icon} ${cat.name}</td>
+                        <td style="padding:0.5rem 1rem;border:1px solid #e2e8f0;text-align:center;font-weight:bold;">${count}</td>
+                        <td style="padding:0.5rem 1rem;border:1px solid #e2e8f0;text-align:center;">${Math.round(count/quotes.length*100)}%</td>
+                    </tr>`;
+                }).join('');
+
+            const reportHTML = `<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>דוח סיווג ציטוטים</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; max-width: 900px; margin: 0 auto; padding: 2rem; background: #fff; color: #1e293b; direction: rtl; }
+        h1 { text-align: center; color: #1e293b; margin-bottom: 0.5rem; }
+        .subtitle { text-align: center; color: #64748b; margin-bottom: 2rem; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 2rem; }
+        th { background: #6366f1; color: white; padding: 0.7rem 1rem; border: 1px solid #6366f1; }
+    </style>
+</head>
+<body>
+    <h1>&#128202; דוח סיווג ציטוטים מראיונות דוקטורנטים</h1>
+    <p class="subtitle">סה"כ ציטוטים: ${quotes.length} | סווגו: ${classified.length} | תאריך: ${new Date().toLocaleDateString('he-IL')}</p>
+
+    <h2 style="color:#6366f1;">סיכום</h2>
+    <table>
+        <thead><tr><th>קטגוריה</th><th>כמות</th><th>אחוז</th></tr></thead>
+        <tbody>${summaryRows}</tbody>
+    </table>
+
+    ${catSections}
+    ${unclassifiedSection}
+
+    <footer style="text-align:center;color:#94a3b8;margin-top:3rem;padding-top:1rem;border-top:1px solid #e2e8f0;">
+        דוח זה נוצר באמצעות כלי סיווג ציטוטים | ${new Date().toLocaleDateString('he-IL')}
+    </footer>
+</body>
+</html>`;
+
+            const blob = new Blob([reportHTML], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'quote-classification-report.html';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        init();
+    </script>
+</body>
+</html>
