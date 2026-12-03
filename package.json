@@ -1,0 +1,16 @@
+{
+  "name": "aquarium-filter-tracker",
+  "version": "0.1.0",
+  "description": "מעקב החלפת מדיות פילטר Juwel Bioflow M עם סנכרון ל-Google Calendar",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.3.0",
+    "express": "^4.21.0",
+    "googleapis": "^144.0.0",
+    "node-cron": "^3.0.3",
+    "open": "^10.1.0"
+  }
+}
